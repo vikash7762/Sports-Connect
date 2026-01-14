@@ -12,8 +12,10 @@ const UserSchema = new mongoose.Schema({
   },
   phoneNumber: {
     type: String,
-    required: [false, "Phone Number is required"],
-    unique: false, // No two users can have the same phone
+    // required is false by default if not specified, but this is fine:
+    required: false, 
+    unique: true,   // Real numbers must be unique
+    sparse: true,   // <--- IMPORTANT: Allows multiple users to have NO number (null)
   },
   password: {
     type: String,

@@ -10,10 +10,12 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const [userOtp, setUserOtp] = useState(""); 
   
+  // 1. ADDED PASSWORD TO STATE
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
     phoneNumber: "",
+    password: "", // <--- Added this
   });
 
   const handleChange = (e) => {
@@ -25,14 +27,14 @@ export default function Signup() {
     e.preventDefault();
     setLoading(true);
 
-    // ⚡ FIX: If phone number is empty, send null so the DB accepts it
+    // FIX: Send null if phone is empty (prevents database unique error)
     const payload = {
         ...formData,
         phoneNumber: formData.phoneNumber ? formData.phoneNumber : null
     };
 
     try {
-        // Call our new "Send OTP" API
+        // We only send OTP here; we don't save the user yet
         await axios.post('/api/auth/send-otp', payload);
         
         alert(`✅ OTP sent to ${formData.email}. Please check your Inbox (and Spam).`);
@@ -46,7 +48,7 @@ export default function Signup() {
     }
   };
 
-  // --- STEP 2: VERIFY OTP ---
+  // --- STEP 2: VERIFY OTP & CREATE ACCOUNT ---
   const handleVerifyAndSignup = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -55,16 +57,18 @@ export default function Signup() {
       const payload = { 
           email: formData.email, 
           otp: userOtp, 
-          password: "otp-verified-user" 
+          password: formData.password, // <--- 2. SEND THE REAL PASSWORD
+          fullName: formData.fullName, // (Optional: ensure backend gets name if needed here)
+          phoneNumber: formData.phoneNumber ? formData.phoneNumber : null
       };
 
       // Call the "Signup/Verify" API
       const response = await axios.post('/api/auth/signup', payload);
 
-      if (response.status === 200) {
+      if (response.status === 200 || response.status === 201) {
         localStorage.setItem("userEmail", formData.email);
-        alert("🎉 Email Verified! Account Created.");
-        router.push("/dashboard");
+        alert("🎉 Email Verified! Account Created Successfully.");
+        router.push("/dashboard"); // Redirect to home/dashboard
       }
     } catch (error) {
       console.error(error);
@@ -88,19 +92,29 @@ export default function Signup() {
         {/* --- STEP 1 FORM --- */}
         {step === 1 && (
             <form onSubmit={handleSendOtp} className="space-y-4">
+            
+            {/* Full Name */}
             <div>
                 <label className="block text-sm text-gray-400 mb-1">Full Name</label>
                 <input type="text" name="fullName" required 
                 className="w-full p-3 bg-gray-700 rounded border border-gray-600 focus:border-blue-500 outline-none" onChange={handleChange} />
             </div>
 
+            {/* Email */}
             <div>
                 <label className="block text-sm text-gray-400 mb-1">Email</label>
                 <input type="email" name="email" required 
                 className="w-full p-3 bg-gray-700 rounded border border-gray-600 focus:border-blue-500 outline-none" onChange={handleChange} />
             </div>
 
-            {/* Optional Phone Field */}
+            {/* 3. ADDED PASSWORD INPUT */}
+            <div>
+                <label className="block text-sm text-gray-400 mb-1">Password</label>
+                <input type="password" name="password" required minLength={6} placeholder="Min 6 chars"
+                className="w-full p-3 bg-gray-700 rounded border border-gray-600 focus:border-blue-500 outline-none" onChange={handleChange} />
+            </div>
+
+            {/* Phone Field */}
             <div>
                 <label className="block text-sm text-gray-400 mb-1">Phone Number (Optional)</label>
                 <input type="number" name="phoneNumber" placeholder="Optional"
