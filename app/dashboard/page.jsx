@@ -35,7 +35,8 @@ export default function Dashboard() {
     fetchProfile();
   }, [router]);
 
-  const handleLogout = () => {
+    const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
     localStorage.removeItem("userEmail");
     alert("Logged out successfully");
     router.push("/login");
