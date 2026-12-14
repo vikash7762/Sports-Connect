@@ -3,124 +3,82 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 
+const ICONS = { Cricket: "🏏", Football: "⚽", Badminton: "🏸", Basketball: "🏀", Tennis: "🎾" };
+
 export default function FindPlayers() {
   const router = useRouter();
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [myEmail, setMyEmail] = useState("");
-  const [sportFilter, setSportFilter] = useState("All"); // 1. NEW FILTER STATE
+  const [sportFilter, setSportFilter] = useState("All");
 
   useEffect(() => {
-    const email = localStorage.getItem("userEmail");
-    setMyEmail(email || "");
+    setMyEmail(localStorage.getItem("userEmail") || "");
+    axios.get("/api/players")
+      .then((res) => setPlayers(res.data.players))
+      .catch((error) => {
+        if (error.response?.status === 401) router.push("/login");
+      })
+      .finally(() => setLoading(false));
+  }, [router]);
 
-    const fetchPlayers = async () => {
-      try {
-        const res = await axios.get('/api/players');
-        setPlayers(res.data.players);
-      } catch (error) {
-        console.error("Failed to fetch players");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchPlayers();
-  }, []);
+  const filteredPlayers = players.filter(
+    (p) => p.email !== myEmail && (sportFilter === "All" || p.sports.includes(sportFilter))
+  );
 
-  // 2. NEW FILTER LOGIC
-  const filteredPlayers = players.filter(player => {
-    // Hide myself
-    if (player.email === myEmail) return false;
-    
-    // Check Sport Filter
-    if (sportFilter !== "All" && !player.sports.includes(sportFilter)) {
-        return false;
-    }
-    return true;
-  });
+  const gmailLink = (player) =>
+    `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(player.email)}` +
+    `&su=${encodeURIComponent("Let's play sports!")}` +
+    `&body=${encodeURIComponent(`Hi, I saw your profile on Sports Connect. You play ${player.sports[0]} too. Want to play a match sometime?`)}`;
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
-      <div className="max-w-6xl mx-auto">
-        
-        {/* Header & Filter Section */}
-        <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-            <div>
-                <h1 className="text-3xl font-bold text-gray-800">Find Players Nearby</h1>
-                <p className="text-gray-500 text-sm">Connect with sports enthusiasts in your area.</p>
-            </div>
-            
-            <div className="flex items-center gap-4">
-                {/* FILTER DROPDOWN */}
-                <select 
-                    value={sportFilter}
-                    onChange={(e) => setSportFilter(e.target.value)}
-                    className="p-2 border border-gray-300 rounded-lg text-gray-700 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                    <option value="All">All Sports</option>
-                    <option value="Cricket">Cricket</option>
-                    <option value="Football">Football</option>
-                    <option value="Badminton">Badminton</option>
-                    <option value="Tennis">Tennis</option>
-                    <option value="Basketball">Basketball</option>
-                </select>
+    <div className="min-h-screen bg-[#0b1020] p-5 text-white">
+      <div className="mx-auto max-w-5xl">
+        <button onClick={() => router.push("/dashboard")} className="mb-6 font-semibold text-lime-400 hover:underline">← Dashboard</button>
+        <h1 className="text-4xl font-black md:text-5xl">Find your <span className="text-lime-400">team-mate</span></h1>
 
-                <button onClick={() => router.push("/dashboard")} className="text-blue-600 font-semibold hover:underline">
-                    ← Back
-                </button>
-            </div>
+        <div className="my-7 flex flex-wrap gap-2">
+          {["All", "Cricket", "Football", "Badminton", "Tennis", "Basketball"].map((sport) => (
+            <button key={sport} onClick={() => setSportFilter(sport)}
+              className={`rounded-full px-5 py-2 text-sm font-bold transition ${sportFilter === sport ? "bg-lime-400 text-slate-900" : "bg-white/10 hover:bg-white/20"}`}>
+              {ICONS[sport]} {sport}
+            </button>
+          ))}
         </div>
 
         {loading ? (
-            <p className="text-center text-gray-500">Loading players...</p>
+          <p className="text-slate-400">Loading players...</p>
+        ) : filteredPlayers.length === 0 ? (
+          <p className="rounded-3xl bg-white/5 py-12 text-center text-slate-400">No players found for this sport yet.</p>
         ) : (
-            <div className="grid md:grid-cols-3 gap-6">
-                {/* 3. HANDLE EMPTY STATE */}
-                {filteredPlayers.length === 0 ? (
-                    <div className="col-span-3 text-center py-12 bg-white rounded-lg shadow">
-                        <p className="text-gray-500 text-lg">No players found matching "{sportFilter}".</p>
-                        <button onClick={() => setSportFilter("All")} className="text-blue-600 underline mt-2">Clear Filter</button>
-                    </div>
-                ) : (
-                    filteredPlayers.map((player) => (
-                        <div key={player._id} className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition">
-                            <div className="flex items-center gap-3 mb-4">
-                                <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center text-xl font-bold text-gray-600">
-                                    {player.email ? player.email.charAt(0).toUpperCase() : "?"}
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-lg text-gray-900">{player.email ? player.email.split('@')[0] : "Player"}</h3>
-                                    <p className="text-sm text-gray-500">{player.age} years old</p>
-                                </div>
-                            </div>
-
-                            <div className="mb-4">
-                                <div className="flex flex-wrap gap-2">
-                                    {player.sports.map(s => (
-                                        <span key={s} className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
-                                            {s}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="border-t pt-4 flex justify-between items-center">
-                                <span className="text-sm text-green-600 font-medium">
-                                    🟢 {player.availability}
-                                </span>
-                                
-                                {/* 4. WORKING CONNECT BUTTON (Mailto Link) */}
-                                <a 
-                                    href={`mailto:${player.email}?subject=Let's Play Sports!&body=Hi, I saw your profile on Sports Connect and noticed you also play ${player.sports[0]}. Would you like to play a match sometime?`}
-                                    className="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700 transition"
-                                >
-                                    Connect
-                                </a>
-                            </div>
-                        </div>
-                    ))
-                )}
-            </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredPlayers.map((player) => (
+              <div key={player._id} className="flex flex-col rounded-3xl border border-white/10 bg-white/5 p-6 transition hover:-translate-y-1 hover:border-lime-400">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-lime-300 to-emerald-400 text-2xl font-black text-slate-900">
+                    {player.email?.charAt(0).toUpperCase() || "?"}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-lg font-bold">{player.email?.split("@")[0] || "Player"}</h3>
+                    <p className="text-sm text-slate-400">{player.age} yrs · Free: {player.availability}</p>
+                  </div>
+                </div>
+                <div className="mb-5 flex flex-wrap gap-2">
+                  {player.sports.map((s) => (
+                    <span key={s} className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">{ICONS[s]} {s}</span>
+                  ))}
+                </div>
+                <div className="mt-auto flex gap-2">
+                  <a href={gmailLink(player)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-full bg-lime-400 py-2 text-center text-sm font-bold text-slate-900">
+                    Email on Gmail
+                  </a>
+                  <button onClick={() => navigator.clipboard.writeText(player.email).then(() => alert("Email copied"))} className="rounded-full border border-white/20 px-4 text-sm font-semibold">
+                    Copy
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

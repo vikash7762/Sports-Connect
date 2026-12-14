@@ -3,150 +3,103 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import axios from "axios";
 
+const ICONS = { Cricket: "🏏", Football: "⚽", Badminton: "🏸", Basketball: "🏀", Tennis: "🎾" };
+const card = "rounded-3xl border border-white/10 bg-white/5 p-7";
+
 export default function Dashboard() {
   const router = useRouter();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [userEmail, setUserEmail] = useState(""); 
+  const [userEmail, setUserEmail] = useState("");
 
   useEffect(() => {
-    // 1. GET USER FROM LOCAL STORAGE
     const email = localStorage.getItem("userEmail");
-
     if (!email) {
       router.push("/login");
       return;
     }
-
     setUserEmail(email);
 
-    // 2. FETCH PROFILE FOR THIS SPECIFIC USER
-    const fetchProfile = async () => {
-      try {
-        const res = await axios.get(`/api/profile?email=${email}`);
-        setProfile(res.data.profile);
-      } catch (error) {
-        console.log("No profile found, user needs to create one.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProfile();
+    axios.get("/api/profile")
+      .then((res) => setProfile(res.data.profile))
+      .catch((error) => {
+        if (error.response?.status === 401) {
+          localStorage.removeItem("userEmail");
+          router.push("/login");
+        }
+      })
+      .finally(() => setLoading(false));
   }, [router]);
 
-    const handleLogout = async () => {
+  const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     localStorage.removeItem("userEmail");
-    alert("Logged out successfully");
     router.push("/login");
   };
 
-  if (!userEmail) return null; 
+  if (!userEmail) return null;
+  const name = userEmail.split("@")[0];
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      {/* --- Navbar --- */}
-      <nav className="bg-white shadow-md p-4 flex justify-between items-center">
-        <div className="flex items-center gap-2">
-           <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold">
-             {userEmail.charAt(0).toUpperCase()}
-           </div>
-           <h1 className="text-xl font-bold text-gray-800">Sports Connect</h1>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="text-gray-600">Welcome, {userEmail}</span>
-          <button onClick={handleLogout} className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded text-sm font-bold transition">
-            Logout
-          </button>
-        </div>
+    <div className="min-h-screen bg-[#0b1020] text-white">
+      <nav className="mx-auto flex max-w-5xl items-center justify-between p-5">
+        <h1 className="text-xl font-extrabold">Sports<span className="text-lime-400">Connect</span></h1>
+        <button onClick={handleLogout} className="rounded-full border border-white/20 px-5 py-2 text-sm font-semibold hover:bg-white/10">
+          Logout
+        </button>
       </nav>
 
-      {/* --- Main Content --- */}
-      <div className="max-w-4xl mx-auto mt-10 p-6">
-        
-        {/* Welcome Card */}
-        <div className="bg-gradient-to-r from-blue-600 to-blue-800 rounded-lg p-8 text-white shadow-lg mb-8">
-          <h2 className="text-3xl font-bold mb-2">Ready to Play?</h2>
-          <p className="opacity-90">Find players, join matches, and track your sports journey.</p>
-        </div>
+      <main className="mx-auto max-w-5xl space-y-6 p-5">
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-lime-300 to-emerald-400 p-8 text-slate-900 md:p-12">
+          <span className="absolute -right-4 -top-6 text-[11rem] opacity-20">⚽</span>
+          <p className="break-all font-semibold">Hey, {name} 👋</p>
+          <h2 className="my-3 text-4xl font-black md:text-6xl">Ready to play?</h2>
+          <p className="mb-6 max-w-md">Find a partner for your favourite sport and get on the field.</p>
+          <button onClick={() => router.push("/find-players")} className="rounded-full bg-slate-900 px-7 py-3 font-bold text-white transition hover:scale-105">
+            Find Players →
+          </button>
+        </section>
 
-        {/* Action Grid */}
-        <div className="grid md:grid-cols-2 gap-6">
-          
-          {/* 1. PROFILE CARD */}
-          {loading ? (
-            <div className="p-6 bg-white rounded-lg shadow animate-pulse text-gray-500">Loading...</div>
-          ) : profile ? (
-            <div className="bg-white p-6 rounded-lg shadow-md border-t-4 border-green-500">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">✅ Your Player Profile</h3>
-              
-              <div className="space-y-3 text-gray-800"> 
-                <p><strong className="font-semibold text-black">Email:</strong> {profile.email}</p>
-                <p><strong className="font-semibold text-black">Age:</strong> {profile.age}</p>
-                
-                <div className="flex items-center gap-2">
-                  <strong className="font-semibold text-black">Availability:</strong> 
-                  <span className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-medium">
-                    {profile.availability}
-                  </span>
-                </div>
-
-                <div>
-                    <strong className="font-semibold text-black">Sports:</strong>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                        {profile.sports.map(s => (
-                            <span key={s} className="bg-gray-100 border border-gray-300 px-3 py-1 rounded text-sm text-gray-800 font-medium">
-                              {s}
-                            </span>
-                        ))}
+        <div className="grid gap-6 md:grid-cols-3">
+          <section className={`${card} md:col-span-2`}>
+            {loading ? (
+              <p className="animate-pulse text-slate-400">Loading your profile...</p>
+            ) : profile ? (
+              <>
+                <h3 className="mb-5 text-xl font-bold">Your player card</h3>
+                <div className="mb-6 flex flex-wrap gap-3">
+                  {profile.sports.map((sport) => (
+                    <div key={sport} className="w-28 rounded-2xl bg-white/10 py-4 text-center transition hover:-translate-y-1 hover:bg-lime-400/20">
+                      <div className="text-3xl">{ICONS[sport] || "🏅"}</div>
+                      <div className="mt-1 text-sm font-semibold">{sport}</div>
                     </div>
+                  ))}
                 </div>
-
-                {profile.location && (
-                    <div className="mt-4 p-3 bg-gray-50 rounded border border-gray-200">
-                      <p className="text-sm text-gray-700">
-                        📍 <strong>Location:</strong> {profile.location.address || "Location Set"}
-                      </p>
-                    </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
-                <h3 className="text-xl font-bold text-gray-800 mb-2">Create Player Profile</h3>
-                <p className="text-gray-500 mb-4 text-sm">Setup your sports profile so others can find you.</p>
-                <button 
-                  onClick={() => router.push("/profile/create")} 
-                  className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition"
-                >
-                + Create Profile
+                <p className="text-slate-300">
+                  Age {profile.age} · Free on <span className="text-lime-400">{profile.availability}</span> · 📍 {profile.location?.address || "Location set"}
+                </p>
+                <button onClick={() => router.push("/profile/create")} className="mt-5 text-sm font-semibold text-lime-400 hover:underline">
+                  Edit profile
                 </button>
-            </div>
-          )}
+              </>
+            ) : (
+              <>
+                <h3 className="mb-2 text-xl font-bold">Create your player card</h3>
+                <p className="mb-5 text-slate-400">Add your sports so others can find you.</p>
+                <button onClick={() => router.push("/profile/create")} className="rounded-full bg-lime-400 px-6 py-3 font-bold text-slate-900">
+                  Create profile
+                </button>
+              </>
+            )}
+          </section>
 
-          {/* 2. FIND PLAYERS CARD (NEW) */}
-          <div 
-            onClick={() => router.push("/find-players")}
-            className="bg-white p-6 rounded-lg shadow border border-gray-200 cursor-pointer hover:border-blue-500 hover:shadow-lg transition group"
-          >
-              <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xl font-bold text-gray-800 group-hover:text-blue-600">🔍 Find Players</h3>
-                  <span className="text-2xl">🏃‍♂️</span>
-              </div>
-              <p className="text-gray-500 text-sm">
-                  Browse players in your area, view their sports interests, and connect for a match.
-              </p>
-          </div>
-
-          {/* 3. UPCOMING MATCHES CARD */}
-          <div className="bg-white p-6 rounded-lg shadow border border-gray-200 opacity-60">
-            <h3 className="text-xl font-bold text-gray-800 mb-2">Upcoming Matches</h3>
-            <p className="text-gray-500 mb-4 text-sm">You haven't joined any matches yet.</p>
-          </div>
-
+          <section className={card}>
+            <div className="text-4xl">🏆</div>
+            <h3 className="mb-2 mt-3 text-xl font-bold">Matches</h3>
+            <p className="text-slate-400">Creating and joining games is coming soon.</p>
+          </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
