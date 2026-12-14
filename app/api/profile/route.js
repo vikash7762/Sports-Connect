@@ -15,6 +15,10 @@ export async function POST(req) {
       return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
     }
 
+    if (Number(age) < 18) {
+      return NextResponse.json({ message: "You must be 18 or older" }, { status: 400 });
+    }
+
     await connectToDatabase();
     const profile = await Profile.findOneAndUpdate(
       { email },
