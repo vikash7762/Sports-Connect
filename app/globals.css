@@ -60,3 +60,42 @@ button.bg-gray-100, button.bg-gray-200 { background: rgb(255 255 255 / .08); col
 .text-gray-600 { color: #a8b1cc; }
 .text-blue-400, .text-blue-600, .text-green-600 { color: #a3e635; }
 .border-blue-500, .border-blue-600, .border-green-500 { border-color: #a3e635; }
+/* Links must not rely on colour alone */
+a { text-decoration: underline; text-underline-offset: 3px; }
+
+
+/* ===== Match-day theme (overrides the dark one above) ===== */
+body { background: #f4efe6; color: #121212; font-family: "Space Grotesk", system-ui, sans-serif; }
+h1, h2, h3 { font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
+
+.min-h-screen.bg-gray-900, .min-h-screen.bg-gray-100 { background: #f4efe6; }
+.bg-gray-800, .bg-white {
+  background: #fffaf0;
+  border: 2px solid #121212;
+  border-radius: 20px;
+  box-shadow: 8px 8px 0 #121212;
+}
+input, select {
+  background: #fff !important;
+  color: #121212 !important;
+  border: 2px solid #121212 !important;
+  border-radius: 12px !important;
+}
+input:focus, select:focus { border-color: #ff4d2e !important; }
+
+button.bg-blue-600, button.bg-green-600 {
+  background: #ff4d2e;
+  color: #fff;
+  border: 2px solid #121212;
+  border-radius: 999px;
+  font-weight: 700;
+}
+button.bg-blue-600:hover, button.bg-green-600:hover { background: #121212; }
+button.bg-gray-100, button.bg-gray-200 { background: #fff; color: #121212; border: 2px solid #121212; }
+
+.bg-blue-50 { background: #ffd23f66; }
+.text-black, .text-gray-800, .text-gray-700, .text-blue-900 { color: #121212; }
+.bg-gray-800 .text-white, .bg-white .text-white { color: #121212; }
+.text-gray-600, .text-gray-400 { color: #5d574b; }
+.text-blue-400, .text-blue-600, .text-green-600 { color: #ff4d2e; }
+.border-blue-500, .border-blue-600, .border-green-500 { border-color: #ff4d2e; }
